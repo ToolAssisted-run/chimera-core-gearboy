@@ -146,7 +146,7 @@ jobs:
                    refused:no-boot-rom refused:default-boot-rom refused:no-sgb-cartridge refused:unknown-sgb-cartridge \
                    link:exchange link:unplugged link:unplugged-control link:controls link:models link:save-data \
                    link:sound link:lag link:sandbox link:state-rewind \
-                   engine:project engine:input-polls engine:sgb-project engine:link; do
+                   engine:project engine:input-polls engine:turbo-states engine:sgb-project engine:link; do
             grep -q "^$t  *PASS " gate.out || { echo "$t did not pass"; exit 1; }
           done
 

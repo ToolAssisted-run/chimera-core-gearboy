@@ -535,6 +535,14 @@ if [ -n "$chimera_root" ] && [ -x "$runner" ] && [ -f "$package" ]; then
 	lags=$(sed -n 's/^lagFrames=//p' "$work/polls.meta" 2> /dev/null)
 	check "engine:input-polls" "the program's reads of the buttons reach Chimera as they happen: ${polls:-none} in 300 frames, ${lags:-?} of them lag frames; the memory is the run's without counting" \
 		sh -c "[ '${polls:-none}' != none ] && [ '${polls:-0}' -ge $(( 300 - ${lags:-300} )) ] && [ '${lags:-300}' -lt 300 ] && cmp -s '$work/polls.wram' '$work/engine.wram'"
+	# a Turbo seek runs frames without drawing them and stores states on the
+	# way: each must be the same bytes as a state stored after the same frames
+	# drawn (the picture handed out and the drawing switch are in no state)
+	"$runner" --project "$work/proj/test.chimeraProject" "$package" --files "$work/proj" \
+		--check-turbo-states 100,200,300 > "$work/turbo.log" 2>&1
+	turbo_rc=$?
+	check "engine:turbo-states" "states stored at frames 100, 200 and 300 of the test program's project, whose picture changes every frame, are the same bytes drawn or not: $(sed -n 's/^turbo-states frame \([0-9]*\): \(the same\|differs\).*/\1 \2/p' "$work/turbo.log" | paste -sd, -)$(sed -n 's/^turbo-states   [^ ]*/;/p' "$work/turbo.log" | sort -u | paste -sd' ' -)" \
+		sh -c "[ $turbo_rc = 0 ] && [ \$(grep -c ': the same' '$work/turbo.log') = 3 ]"
 	# a project of the Super Game Boy test program: P3's A, through the engine
 	mkdir -p "$work/sproj"
 	cp "$progs/sgbprog.gb" "$work/sproj/"
@@ -557,7 +565,7 @@ if [ -n "$chimera_root" ] && [ -x "$runner" ] && [ -f "$package" ]; then
 	check "engine:link" "a Game Boy Link project with P2's A and the cable pulled at frame 200 plays in Chimera's headless runner to the sandbox runner's memory of P2 (P2 saw $(r "$work/lengine.wram" padSeen), A)" \
 		sh -c "cmp -s '$work/lengine.wram' '$work/leng.wram' && [ '$(r "$work/lengine.wram" padSeen)' = 1 ]"
 else
-	for t in engine:project engine:input-polls engine:sgb-project engine:link; do
+	for t in engine:project engine:input-polls engine:turbo-states engine:sgb-project engine:link; do
 		report "$t" SKIP "needs CHIMERA_ROOT with build/meson-linux/chimera-run and build/Cores/gearboy.chimeraCore"
 	done
 fi

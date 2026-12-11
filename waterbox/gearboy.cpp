@@ -101,9 +101,14 @@ static time_t export_time(void)
 // The Game Boy's screen is 160 by 144; the Super Game Boy draws it inside a
 // 256 by 224 border; the link machine puts its two screens side by side,
 // 320 by 144. Each finished picture is turned into the BGRA Chimera reads.
-static uint32_t g_picture[2 * kGbWidth * kSgbHeight];
+// The picture handed out and the drawing switch are in no savestate: a Turbo
+// seek runs frames without drawing them, and a state stored on the way must
+// be the same bytes as one stored after the same frames drawn. Every frame
+// drawn writes the whole picture again and nothing reads it back, so it is
+// only output. The size stays in the state and is worked out on every frame.
+ECL_INVISIBLE static uint32_t g_picture[2 * kGbWidth * kSgbHeight];
 static int g_width = kGbWidth, g_height = kGbHeight;
-static bool g_render = true;
+ECL_INVISIBLE static bool g_render = true;
 
 static uint32_t bgra(unsigned p)
 {

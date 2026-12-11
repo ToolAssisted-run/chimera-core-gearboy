@@ -347,3 +347,26 @@ changed.
     frames).
 - Not tried: Tetris (not in the collection), a Pokemon trade, any game
   played to its end, Windows, aarch64.
+
+## 2026-12-11: the picture handed out is in no state (Chimera's turbo states check)
+
+Chimera's Turbo seek runs frames without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way. The picture
+handed out (`g_picture`) and the drawing switch (`g_render`) were in
+memory a state holds, so a state stored on such a frame held the switch
+turned off and the last picture drawn before the seek, while one stored on
+the same frame played normally held the switch on and that frame's
+picture. The machine was the same, but the states were not the same bytes,
+and TAStudio's state history check reported them as bad. Every frame drawn
+writes the whole picture again and nothing reads it back, so both are now
+`ECL_INVISIBLE`; the picture's size stays in the state and is worked out on
+every frame, drawn or not, as before. A state of the test program's project
+with every frame drawn went from 343,930 to 245,626 bytes.
+
+The owner decided that every core's test script runs Chimera's check for
+this (user-decided, 2026-12-10): `engine:turbo-states` plays the test
+program's project, whose picture changes every frame, and compares the
+states at frames 100, 200 and 300 stored drawn and not drawn
+(`chimera-run --check-turbo-states`, under a second). Before the change it
+named `g_render` and `g_picture`; with only `g_picture` put back, broken on
+purpose, it failed and named `g_picture`.
